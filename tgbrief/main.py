@@ -226,6 +226,12 @@ def main():
         except Exception:
             log("전수 요약 실패: " + traceback.format_exc().splitlines()[-1])
     log(f"전수 요약: {len(digests)}/{len(brief_posts)}건")
+    if llm.UNAVAILABLE["reason"] and not light:
+        # 사용 한도 소진·인증 문제 등으로 Claude를 못 쓰면 거의 빈 메일 대신 간이 브리프로 보낸다
+        light = True
+        log("Claude 사용 불가 → 간이 브리프로 전환")
+        notes.append("Claude를 호출할 수 없어(사용 한도 소진 또는 인증 문제 추정) AI 분석 없이 채널 글 원문 요약표로 보냈습니다. "
+                     "원인: " + llm.UNAVAILABLE["reason"][:120])
     tg_lines = "\n".join(f"- [{d['category']}] {d['line']}" for d in digests.values() if d["importance"] >= 2)[:20000]
 
     def result(fut, label):
@@ -298,7 +304,8 @@ def main():
         sections.append(("리포트 갤러리 · 미국 증시 리포트 분석", rep_deck, None, "rep"))
     if light:
         sections += _light_sections(brief_posts, digests, analyses)
-        notes.append("Claude 사용 마감 시각(구독 한도 초기화 보호) 이후에 시작돼 AI 해설 없이 요약표 위주의 간이 브리프로 보냈습니다.")
+        if not llm.UNAVAILABLE["reason"]:
+            notes.append("Claude 사용 마감 시각(구독 한도 초기화 보호) 이후에 시작돼 AI 해설 없이 요약표 위주의 간이 브리프로 보냈습니다.")
     if data:
         add("시장 수치·일정", mkt)
 
