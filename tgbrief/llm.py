@@ -19,6 +19,11 @@ CALL_TIMEOUT = int(os.environ.get("TG_CALL_TIMEOUT", "1800"))
 RETRIES = int(os.environ.get("TG_RETRIES", "2"))  # 실패 시 재시도 횟수(일시 과부하·네트워크·시간 초과 대비)
 
 USAGE = {"input": 0, "output": 0, "calls": 0, "cost_usd": 0.0}
+UNAVAILABLE = {"reason": ""}  # Claude가 모델을 아예 호출하지 못한 경우(사용 한도 소진·인증 문제 등) 이유를 남긴다
+
+
+class ClaudeUnavailable(RuntimeError):
+    """토큰 0으로 끝난 응답 — 재시도해도 같은 결과라 바로 포기한다."""
 
 
 def image_block(jpeg: bytes):
@@ -46,9 +51,15 @@ def _build_prompt(content, workdir):
 def ask_json(model, system, content, schema, effort="high", max_tokens=None, tools=("Read",), max_turns=None):
     """실패하면 RETRIES회까지 30초·90초 간격으로 다시 시도한다."""
     last = None
+    if UNAVAILABLE["reason"]:
+        raise ClaudeUnavailable(UNAVAILABLE["reason"])
     for attempt in range(RETRIES + 1):
         try:
             return _ask_once(model, system, content, schema, tools, max_turns)
+        except ClaudeUnavailable as e:
+            UNAVAILABLE["reason"] = str(e)
+            print(f"[llm] Claude 사용 불가 → 이후 호출 중단: {e}", flush=True)
+            raise
         except Exception as e:  # noqa: BLE001
             last = e
             if attempt < RETRIES:
@@ -93,5 +104,9 @@ def _ask_once(model, system, content, schema, tools, max_turns):
     USAGE["output"] += int(usage.get("output_tokens", 0))
     USAGE["cost_usd"] += float(out.get("total_cost_usd") or 0)
     if out.get("is_error") or "structured_output" not in out:
-        raise RuntimeError(f"구조화 결과 없음 (subtype={out.get('subtype')})")
+        # CLI가 돌려준 안내 문구(사용 한도·인증 오류 등)를 앞부분만 남긴다(텔레그램 원문이 아님)
+        msg = " ".join(str(out.get("result") or proc.stderr or "").split())[:160]
+        if not int(usage.get("input_tokens", 0)) and not int(usage.get("output_tokens", 0)):
+            raise ClaudeUnavailable(f"모델 호출 없이 종료(토큰 0, subtype={out.get('subtype')}): {msg}")
+        raise RuntimeError(f"구조화 결과 없음 (subtype={out.get('subtype')}): {msg}")
     return out["structured_output"]
