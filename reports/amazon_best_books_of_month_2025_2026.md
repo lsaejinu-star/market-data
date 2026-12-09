@@ -376,3 +376,32 @@
 | 6 | [In Every Future, It's Us](https://www.amazon.com/dp/B0GQS8C5F1) | Katie Naymon |  |
 | 7 | [Exhumation](https://www.amazon.com/dp/B0GHTT5B6Y) | Nicholas Binge |  |
 | 8 | [The Blueprint: Inside the Business of Roc-A-Fella Records](https://www.amazon.com/dp/B0GPH95NJB) | Sowmya Krishnamurthy |  |
+
+## 국내 번역서 (알라딘·교보문고 확인, 2026-12-09 기준)
+
+248권 중 **22권**이 한국어 번역본으로 나왔거나 출간 예정입니다.
+
+| 월 | 원제 | 저자 | 국내 번역서 | 출판사 | 국내 출간일 | 연말 |
+|---|---|---|---|---|---|---|
+| 2025-01 | Open When | Dr. Julie Smith | [심리학이 필요한 순간](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=406518108) | 인플루엔셜(주) | 2026-11-11 |  |
+| 2025-03 | Wild Dark Shore | Charlotte McConaghy | [상실의 숲](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=408424064) | 다산책방 | 2026-12-01 | 2025 올해의 책 #5 |
+| 2025-03 | Abundance | Ezra Klein and Derek Thompson | [어번던스](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=385803837) | 한국경제신문 | 2026-02-12 |  |
+| 2025-05 | The River Is Waiting | Wally Lamb | [강물이 멈춘 날](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=391182310) | 리프 | 2026-04-15 |  |
+| 2025-05 | The Names | Florence Knapp | [이름들](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=403176010) | 문학동네 | 2026-09-30 |  |
+| 2025-05 | The Family Dynamic | Susan Dominus | [성공하는 가족의 저녁 식탁](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=378764325) | 어크로스 | 2025-11-26 |  |
+| 2025-05 | The Emperor of Gladness | Ocean Vuong | [기쁨의 황제](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=377272884) | 인플루엔셜(주) | 2025-11-17 | 2025 올해의 책 #4 |
+| 2025-05 | The Optimist | Keach Hagey | [미래를 사는 사람 샘 올트먼](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=367697058) | 열린책들 | 2025-07-10 |  |
+| 2025-06 | Never Flinch | Stephen King | [절대 쫄지 마](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=402254385) | 황금가지 | 2026-09-11 |  |
+| 2025-06 | The Brain at Rest | Joseph Jebelli, PhD | [멈추지 못하는 뇌](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=369535979) | 갤리온 | 2025-08-12 |  |
+| 2025-07 | A Marriage at Sea | Sophie Elmhirst | [우리는 서로의 전부이자 지옥이었다](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=403188852) | 필로틱 | 2026-09-30 |  |
+| 2025-08 | When the Cranes Fly South | Lisa Ridzén | [새들이 남쪽으로 가는 날](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=407235045) | 북파머스 | 2026-11-18 (리커버판) |  |
+| 2025-08 | The Magician of Tiger Castle | Louis Sachar | [호랑이성의 마법사](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=378814174) | 창비 | 2025-11-26 |  |
+| 2025-08 | King of Kings | Scott Anderson | [1979년 이란혁명, 그리고 미국의 오판](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=398746771) | 책과함께 | 2026-07-24 |  |
+| 2025-09 | Replaceable You | Mary Roach | [인체 수리 매뉴얼](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=405458700) | 어크로스 | 2026-10-28 | 2025 올해의 책 #9 |
+| 2025-10 | 1929 | Andrew Ross Sorkin | [1929](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=391000055) | 웅진지식하우스 | 2026-04-20 |  |
+| 2025-11 | The History of Money | David McWilliams | [머니: 인류의 역사](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=372389492) | 포텐업 | 2025-09-25 |  |
+| 2025-11 | Bread of Angels | Patti Smith | [패티](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=384026488) | 아트북스 | 2026-02-09 |  |
+| 2026-01 | The Other Side of Change | Maya Shankar | [애프터 체인지](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=395247493) | 21세기북스 | 2026-06-17 |  |
+| 2026-01 | Strangers | Belle Burden | [낯선 사람](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=405462706) | 은행나무 | 2026-10-30 | 2026 올해의 책 #15 |
+| 2026-03 | Dopamine Kids | Michaeleen Doucleff, PhD | [도파민 키즈](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=406529201) | 시프 | 2026-11-20 |  |
+| 2026-10 | American Hagwon | Min Jin Lee | [아메리칸 학원 1](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=403217560) | 현대문학 | 2026-10-14 | 2026 올해의 책 #1 |
