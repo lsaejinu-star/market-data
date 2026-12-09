@@ -1,0 +1,97 @@
+name: mortgage-monitor
+
+# 주담대 금리 월간 리포트(2028년 2월 대출 심사 대비). 매달 1일 07:13 KST에 메일 발송.
+# cron은 UTC라 '말일 22:13 UTC = 1일 07:13 KST'를 맞추려고 28~31일에 실행하고,
+# 스크립트가 한국 시간으로 1일인지 확인해 1일이 아니면 바로 끝낸다.
+# 2028년 3월이 지나면 스크립트가 실행을 건너뛰므로 그때 이 워크플로를 끄면 된다.
+
+on:
+  schedule:
+    - cron: "13 22 28-31 * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "시험 실행(메일 제목 [시험], 기록 파일에 쓰지 않음)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mortgage-monitor
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    if: github.repository == 'lsaejinu-star/market-data'
+    steps:
+      - name: Check date (KST 1st)
+        id: day
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(TZ=Asia/Seoul date +%d)" != "01" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"; echo "한국 시간 1일이 아니라 건너뜀"
+          fi
+
+      - uses: actions/checkout@v6
+        if: steps.day.outputs.skip != 'true'
+
+      - uses: actions/setup-python@v6
+        if: steps.day.outputs.skip != 'true'
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v6
+        if: steps.day.outputs.skip != 'true'
+        with:
+          node-version: "22"
+
+      - name: Install
+        if: steps.day.outputs.skip != 'true'
+        run: |
+          pip install requests
+          npm install -g @anthropic-ai/claude-code
+          claude --version
+
+      - name: Build & send report
+        if: steps.day.outputs.skip != 'true'
+        env:
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          MG_TEST: ${{ (github.event_name == 'workflow_dispatch' && inputs.test) && '1' || '0' }}
+          MG_FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+        run: python -m mortgage.main 2>&1 | tee "$RUNNER_TEMP/mortgage.log"; exit ${PIPESTATUS[0]}
+
+      - name: Commit history
+        if: steps.day.outputs.skip != 'true' && success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/mortgage_history.csv 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "no change"
+          else
+            git commit -m "주담대 월간 기록 $(TZ=Asia/Seoul date +%Y-%m)"
+            git pull --rebase
+            git push
+          fi
+
+      - name: Notify failure
+        if: failure() && steps.day.outputs.skip != 'true'
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: |
+          python - <<'PY'
+          import html, os
+          from tgbrief.mailer import send
+          log = open(os.path.join(os.environ["RUNNER_TEMP"], "mortgage.log"), encoding="utf-8", errors="replace").read()[-3000:]
+          run = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+          send("[실패] 주담대 월간 리포트", f"<p>주담대 월간 리포트 실행이 실패했습니다. Actions에서 다시 실행할 수 있습니다.</p><p><a href='{run}'>실행 기록</a></p><pre>{html.escape(log)}</pre>", None)
+          PY
