@@ -1,6 +1,7 @@
 name: telegram-report
 
-# 하루 두 번 투자 브리프 메일:
+# 하루 두 번 투자 브리프 → 옵시디언 보관함(비공개 저장소, VAULT_TOKEN)에 마크다운으로 업로드
+#   (VAULT_TOKEN이 없거나 업로드에 실패하면 예전처럼 HTML 메일로 대신 발송, 실행 실패 시에는 알림 메일)
 #   아침: 전날 19:00 ~ 당일 06:00 글을 06:00에 한 번에 조사 → 07:30 발송
 #         (03:00에 claude-warmup이 Claude를 아주 짧게 호출해 5시간 한도 창을 시작 → 08:00 초기화)
 #   저녁: 당일 06:00 ~ 19:00 글을 19:00에 조사 → 19:30 발송
@@ -22,7 +23,7 @@ on:
         options: [auto, morning, evening]
         default: auto
       test:
-        description: "시험 모드(메일 제목에 [TEST], 발송 시각 대기·텔레그램 읽음 처리 안 함)"
+        description: "시험 모드(보관함 _테스트/ 폴더·메일 제목 [TEST], 발송 시각 대기·텔레그램 읽음 처리 안 함)"
         type: boolean
         default: true
       auto:
@@ -137,6 +138,8 @@ jobs:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
+          VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+          VAULT_REPO: ${{ vars.VAULT_REPO }}
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
           TG_CHANNELS: ${{ vars.TG_CHANNELS }}
           TG_REPORT_CHANNEL: ${{ vars.TG_REPORT_CHANNEL }}

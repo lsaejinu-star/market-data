@@ -15,7 +15,7 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
-from . import analyze, llm, macro, mailer, memory, render
+from . import analyze, llm, macro, mailer, mdrender, memory, render, vault
 from .collect import KST, collect, mark_read
 
 # auto = 텔레그램 대화 목록에 있는 모든 구독 채널(비공개 채널 포함, 사기 표시·리포트 채널 제외)
@@ -339,12 +339,32 @@ def main():
     log(f"Claude 사용량(구독, 이번 단계): 호출 {llm.USAGE['calls']}회, 입력 {llm.USAGE['input']:,} / 출력 {llm.USAGE['output']:,} 토큰"
         f" · API 환산 참고치 ${llm.USAGE['cost_usd']:.2f} (구독 방식이라 별도 청구 없음)")
 
+    slot_ko = "아침" if slot == "morning" else "저녁"
+    md_doc = None
+    if vault.enabled() and sections:
+        try:
+            md_doc = mdrender.page(title, date_label, stats, sections, notes, date=f"{until:%Y-%m-%d}", slot_ko=slot_ko, light=light)
+        except Exception:
+            log("마크다운 변환 실패 → 메일로 대신 발송: " + traceback.format_exc().splitlines()[-1])
+
     if not test:
         wait_until_send_time()
     partial = any("오류" in n for n in notes)
-    prefix = ("[TEST] " if test else "") + ("[투자 브리프·일부 누락]" if partial else "[투자 브리프]")
-    mailer.send(f"{prefix} {title}", html_doc, fname)
-    log("메일 발송 완료")
+    delivered = False
+    if md_doc:
+        # 옵시디언 보관함(비공개 저장소)에 올린다. 실패하면 메일로 대신 보낸다.
+        try:
+            where = vault.push(md_doc, vault.rel_path(until, slot_ko, test),
+                               f"{title}" + (" [일부 누락]" if partial else "") + (" [TEST]" if test else ""))
+            log(f"옵시디언 보관함 업로드 완료: {where.split(':', 1)[-1]}")
+            delivered = True
+        except Exception as e:
+            log(f"옵시디언 보관함 업로드 실패 → 메일로 대신 발송: {e}")
+    if not delivered:
+        prefix = ("[TEST] " if test else "") + ("[투자 브리프·일부 누락]" if partial else "[투자 브리프]") \
+            + ("[보관함 업로드 실패]" if md_doc else "")
+        mailer.send(f"{prefix} {title}", html_doc, fname)
+        log("메일 발송 완료")
 
     if (tg_deck or light) and not test and (os.environ.get("TG_MARK_READ") or "1") == "1":
         n, failed = asyncio.run(mark_read(read_marks))
