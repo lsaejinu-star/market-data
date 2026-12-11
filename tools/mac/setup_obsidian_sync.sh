@@ -18,10 +18,12 @@ APP="$HOME/Library/Application Support/investment-brief-sync"
 LABEL="com.investment-brief.sync"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 LOG="$HOME/Library/Logs/investment-brief-sync.log"
+APPLET="$HOME/Applications/BriefSync.app"   # 받아오기를 감싼 전용 앱: 이 앱에만 '전체 디스크 접근 권한'을 줘서 iCloud Drive에 쓰게 함
 
 if [ "${1:-}" = "uninstall" ]; then
   launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
   rm -f "$PLIST"
+  rm -rf "$APPLET"
   echo "자동 받아오기를 해제했습니다. (받은 브리프 파일과 $GD 는 그대로 있습니다)"
   exit 0
 fi
@@ -97,6 +99,16 @@ fi
 EOF
 chmod +x "$APP/pull.sh"
 
+# macOS는 백그라운드 작업이 iCloud Drive에 접근하는 것을 막으므로, 받아오기를 전용 앱으로 감싸 그 앱에만 권한을 준다
+mkdir -p "$HOME/Applications"
+rm -rf "$APPLET"
+osacompile -o "$APPLET" -e "do shell script \"/bin/bash \" & quoted form of \"$APP/pull.sh\""
+/usr/libexec/PlistBuddy -c "Add :LSUIElement bool true" "$APPLET/Contents/Info.plist" 2>/dev/null \
+  || /usr/libexec/PlistBuddy -c "Set :LSUIElement true" "$APPLET/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.investment-brief.briefsync" "$APPLET/Contents/Info.plist" 2>/dev/null \
+  || /usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string com.investment-brief.briefsync" "$APPLET/Contents/Info.plist"
+codesign --force --deep -s - "$APPLET" >/dev/null 2>&1 || true
+
 # 예약 시각: 07:30~09:30 / 19:30~21:30 15분 간격 + 나머지 시각은 매시 5분
 times=""
 add() { times="$times<dict><key>Hour</key><integer>$1</integer><key>Minute</key><integer>$2</integer></dict>"; }
@@ -110,7 +122,7 @@ cat > "$PLIST" <<EOF
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>Label</key><string>$LABEL</string>
-<key>ProgramArguments</key><array><string>/bin/bash</string><string>$APP/pull.sh</string></array>
+<key>ProgramArguments</key><array><string>$APPLET/Contents/MacOS/applet</string></array>
 <key>StartCalendarInterval</key><array>$times</array>
 <key>RunAtLoad</key><true/>
 <key>StandardErrorPath</key><string>$LOG</string>
@@ -122,9 +134,17 @@ launchctl bootstrap "gui/$(id -u)" "$PLIST"
 sleep 3
 echo
 echo "설치 완료. 최근 받아오기 기록:"
+if tail -n 1 "$LOG" 2>/dev/null | grep -q "Operation not permitted"; then
+  echo "(권한이 아직 없어 실패로 나옵니다 — 아래 '전체 디스크 접근 권한'을 켜면 해결됩니다)"
+fi
 tail -n 3 "$LOG" 2>/dev/null || echo "(아직 기록 없음)"
 echo
 echo "- 브리프 위치: 옵시디언 '$VAULT_NAME' > 02. Daily Brief (그림은 98. Attachments > Daily Brief)"
 echo "- 기록 보기:   tail $LOG"
 echo "- 지금 바로 받기: launchctl kickstart gui/$(id -u)/$LABEL"
 echo "- 해제:        bash setup_obsidian_sync.sh uninstall"
+echo
+echo "★ 마지막 한 가지: 시스템 설정 > 개인정보 보호 및 보안 > 전체 디스크 접근 권한 에서"
+echo "  [+] 를 누르고 홈 폴더 > 응용 프로그램 > BriefSync 를 추가한 뒤 켜 주세요. (설정 화면을 지금 엽니다)"
+open "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles" 2>/dev/null || true
+open "$HOME/Applications" 2>/dev/null || true
