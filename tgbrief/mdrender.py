@@ -3,9 +3,11 @@
 HTML 슬라이드(render.py)와 같은 내용을 옵시디언에서 읽기 좋게 옮긴다.
 - 맨 위 속성(frontmatter): 날짜·아침/저녁·언급 종목·태그 → 옵시디언 검색·Dataview로 모아 보기
 - 💡 투자 아이디어 = tip 콜아웃, 핵심 = abstract 콜아웃, 긴 수치표 = 접힌 콜아웃
-- 차트는 이미지 대신 막대 문자(▇)가 들어간 표로 옮긴다(이미지 파일 없이 iPad에서도 가볍게)
+- 차트는 SVG 그림으로 만들어 첨부 폴더(98. Attachments)에 따로 저장하고 본문에 ![[...]]로 넣는다
+  (첨부 폴더를 주지 않으면 막대 문자 ▇ 표로 대신)
 """
 
+import html
 import re
 
 from .render import REF
@@ -43,7 +45,79 @@ def _num(v, unit, signed):
     return s + (unit if unit in ("%", "%p", "bp") else (" " + unit if unit else ""))
 
 
-def chart(c):
+UP, DOWN, LEVEL = "#EA002C", "#1D4ED8", "#2a78d6"
+CAT = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"]
+INK = "#8a8f98"  # 밝은·어두운 테마 모두에서 읽히는 회색
+
+
+def svg_chart(c):
+    """차트 하나 → 독립 SVG 문자열(가로 막대). 글꼴은 기기 기본 글꼴을 쓴다."""
+    items = [i for i in c.get("items", []) if isinstance(i.get("value"), (int, float))]
+    if not items:
+        return None
+    unit = c.get("unit", "")
+    esc = lambda x: html.escape(_t(str(x)))
+    W, LW, VW, RH, TOP = 680, 170, 96, 30, 44
+    font = 'font-family="-apple-system,\'Apple SD Gothic Neo\',\'Noto Sans KR\',\'Malgun Gothic\',sans-serif"'
+    o = []
+    if c.get("kind") == "stack":
+        tot = sum(max(i["value"], 0) for i in items) or 1
+        H = TOP + 40 + RH * len(items) + 10
+        x = 16
+        for k, i in enumerate(items):
+            w = max(i["value"], 0) / tot * (W - 32)
+            o.append(f'<rect x="{x:.1f}" y="{TOP}" width="{w:.1f}" height="24" fill="{CAT[k % len(CAT)]}"/>')
+            x += w
+        for k, i in enumerate(items):
+            y = TOP + 40 + RH * k
+            o.append(f'<rect x="16" y="{y + 6}" width="14" height="14" rx="3" fill="{CAT[k % len(CAT)]}"/>'
+                     f'<text x="38" y="{y + 18}" fill="{INK}" font-size="15">{esc(i["label"])}</text>'
+                     f'<text x="{W - 16}" y="{y + 18}" fill="{INK}" font-size="15" font-weight="700" text-anchor="end">'
+                     f'{i["value"]:g}{html.escape(unit)}' + ("" if unit == "%" else f' ({max(i["value"], 0) / tot * 100:.0f}%)') + '</text>')
+    else:
+        level = c.get("kind") == "level"
+        mx = max(abs(i["value"]) for i in items) or 1
+        neg = any(i["value"] < 0 for i in items) and not level
+        area = W - LW - VW - 16
+        pos = any(i["value"] > 0 for i in items)
+        zero, scale = (LW + area / 2, area / 2 / mx) if neg and pos else ((LW + area, area / mx) if neg else (LW, area / mx))
+        H = TOP + RH * len(items) + 10
+        if neg:
+            o.append(f'<line x1="{zero:.1f}" y1="{TOP - 4}" x2="{zero:.1f}" y2="{H - 6}" stroke="{INK}" stroke-width="1" opacity=".5"/>')
+        for k, i in enumerate(items):
+            v = i["value"]; y = TOP + RH * k
+            w = max(abs(v) * scale, 2)
+            color = LEVEL if level else (UP if v >= 0 else DOWN)
+            bx = zero - w if v < 0 else zero
+            o.append(f'<text x="{LW - 10}" y="{y + 19}" fill="{INK}" font-size="15" text-anchor="end">{esc(i["label"])}</text>'
+                     f'<rect x="{bx:.1f}" y="{y + 5}" width="{w:.1f}" height="18" rx="3" fill="{color}"/>'
+                     f'<text x="{W - 12}" y="{y + 19}" fill="{color if not level else INK}" font-size="15" font-weight="700" '
+                     f'text-anchor="end">{html.escape(_num(v, unit, not level))}</text>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" {font}>'
+            f'<text x="16" y="26" fill="{INK}" font-size="17" font-weight="700">{esc(c.get("title", ""))}</text>'
+            + "".join(o) + "</svg>")
+
+
+class Assets:
+    """차트 SVG를 첨부 폴더에 모은다. files = {보관함 경로: SVG 문자열}."""
+
+    def __init__(self, folder, prefix):
+        self.folder, self.prefix, self.files = folder, prefix, {}
+
+    def add(self, c):
+        svg = svg_chart(c)
+        if not svg:
+            return None
+        path = f"{self.folder}/{self.prefix}_{len(self.files) + 1:02d}.svg"
+        self.files[path] = svg
+        return path
+
+
+def chart(c, assets=None):
+    if assets:
+        path = assets.add(c)
+        if path:
+            return [f"![[{path}]]", ""]
     items = [i for i in c.get("items", []) if isinstance(i.get("value"), (int, float))]
     if not items:
         return []
@@ -63,7 +137,7 @@ def chart(c):
     return [f"**📊 {_t(c.get('title', ''))}**", ""] + _table(["항목", "", "값"], rows) + [""]
 
 
-def slide(s, n):
+def slide(s, n, assets=None):
     o = [f"### {n}. {_t(s['title'])}"]
     if s.get("tag"):
         o.append(f"*{_t(s['tag'])}*")
@@ -88,7 +162,7 @@ def slide(s, n):
 
     def charts():
         for c in s.get("charts") or []:
-            o.extend(chart(c))
+            o.extend(chart(c, assets))
 
     # 투자 아이디어 박스가 있으면 차트보다 먼저
     if s.get("boxes") and s["boxes"][0]["title"].startswith("💡"):
@@ -128,13 +202,14 @@ def tickers(sections):
     return [k for k, _ in sorted(seen.items(), key=lambda kv: -kv[1])][:30]
 
 
-def page(title, date_label, stats, sections, notes, *, date, slot_ko, light=False):
-    """sections: [(tag, deck, links, sid)] — render.page와 같은 입력."""
+def page(title, date_label, stats, sections, notes, *, date, slot_ko, light=False, assets=None):
+    """sections: [(tag, deck, links, sid)] — render.page와 같은 입력. assets(Assets)를 주면 차트를 SVG 첨부로."""
     tk = tickers(sections)
     o = ["---",
          f"date: {date}",
          f"slot: {slot_ko}",
          "type: 투자브리프",
+         "category: 02. Daily Brief",
          f'period: "{date_label}"',
          f"tickers: [{', '.join(tk)}]",
          f"tags: [투자브리프, {slot_ko}브리프" + (", 간이" if light else "") + "]",
@@ -152,7 +227,7 @@ def page(title, date_label, stats, sections, notes, *, date, slot_ko, light=Fals
         if deck.get("summary"):
             o += ["> [!summary] 3분 요약"] + [f"> {i}. {_t(x)}" for i, x in enumerate(deck["summary"], 1)] + [""]
         for s in deck.get("slides", []):
-            o += slide(s, n)
+            o += slide(s, n, assets)
             n += 1
     o += ["---", "", "## 수집·분석 범위", ""] + [f"- {x}" for x in notes] + [""]
     return "\n".join(o)
