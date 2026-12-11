@@ -1,5 +1,6 @@
 #!/bin/bash
-# 아이맥: 투자 브리프 보관함(비공개 GitHub 저장소)을 옵시디언 iCloud 보관함 안의 '투자 브리프' 폴더로 자동으로 받아온다.
+# 아이맥: 투자 브리프 보관함(비공개 GitHub 저장소)을 옵시디언 iCloud 보관함에 자동으로 받아온다.
+#   - 브리프는 '02. Daily Brief', 차트 그림은 '98. Attachments/Daily Brief' 에 들어감(보관함의 다른 노트는 건드리지 않음)
 #   - 07:30~09:30, 19:30~21:30 에는 15분마다, 그 밖에는 매시 5분에 받아옴
 #   - 잠자기 중 놓친 예약은 깨어날 때 한 번 실행(macOS launchd 기본 동작), 로그인할 때도 1회
 #   - git 관리 파일은 iCloud 밖(~/.investment-brief-git)에 두어 iCloud 동기화와 충돌하지 않게 함
@@ -10,7 +11,7 @@ set -euo pipefail
 
 REPO="${VAULT_REPO:-lsaejinu-star/obsidian-vault}"
 GH_USER="${REPO%%/*}"
-VAULT_NAME="${VAULT_NAME:-투자노트}"
+VAULT_NAME="${VAULT_NAME:-Study For Trillionaire}"
 ICLOUD="$HOME/Library/Mobile Documents/iCloud~md~obsidian/Documents"
 GD="$HOME/.investment-brief-git"
 APP="$HOME/Library/Application Support/investment-brief-sync"
@@ -41,10 +42,10 @@ if [ ! -d "$VAULT" ]; then
     echo "지금 iCloud에 있는 옵시디언 보관함:"; ls -1 "$ICLOUD" | sed 's/^/  - /'
     echo "다른 이름이면:  VAULT_NAME=보관함이름 bash setup_obsidian_sync.sh"
   fi
-  echo "iPad 옵시디언에서 'iCloud에 저장'을 켜고 보관함을 만든 뒤, 아이맥 Finder의 iCloud Drive > Obsidian 폴더에 보이면 다시 실행하세요."
+  echo "보관함이 iCloud에 있어야 아이맥과 iPad가 함께 볼 수 있습니다. 아이맥 Finder의 iCloud Drive > Obsidian 폴더에 보관함이 보이면 다시 실행하세요."
   exit 1
 fi
-WT="$VAULT/투자 브리프"
+WT="$VAULT"
 echo "받아올 위치: $WT"
 
 echo "== 3/5 토큰을 키체인에 저장"
@@ -123,7 +124,7 @@ echo
 echo "설치 완료. 최근 받아오기 기록:"
 tail -n 3 "$LOG" 2>/dev/null || echo "(아직 기록 없음)"
 echo
-echo "- 브리프 위치: Finder > iCloud Drive > Obsidian > $VAULT_NAME > 투자 브리프"
+echo "- 브리프 위치: 옵시디언 '$VAULT_NAME' > 02. Daily Brief (그림은 98. Attachments > Daily Brief)"
 echo "- 기록 보기:   tail $LOG"
 echo "- 지금 바로 받기: launchctl kickstart gui/$(id -u)/$LABEL"
 echo "- 해제:        bash setup_obsidian_sync.sh uninstall"

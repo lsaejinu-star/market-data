@@ -340,10 +340,12 @@ def main():
         f" · API 환산 참고치 ${llm.USAGE['cost_usd']:.2f} (구독 방식이라 별도 청구 없음)")
 
     slot_ko = "아침" if slot == "morning" else "저녁"
-    md_doc = None
+    md_doc = assets = None
     if vault.enabled() and sections:
         try:
-            md_doc = mdrender.page(title, date_label, stats, sections, notes, date=f"{until:%Y-%m-%d}", slot_ko=slot_ko, light=light)
+            assets = mdrender.Assets(vault.attach_dir(until, test), f"{until:%Y.%m.%d}_{slot_ko}")
+            md_doc = mdrender.page(title, date_label, stats, sections, notes, date=f"{until:%Y-%m-%d}", slot_ko=slot_ko,
+                                   light=light, assets=assets)
         except Exception:
             log("마크다운 변환 실패 → 메일로 대신 발송: " + traceback.format_exc().splitlines()[-1])
 
@@ -355,7 +357,8 @@ def main():
         # 옵시디언 보관함(비공개 저장소)에 올린다. 실패하면 메일로 대신 보낸다.
         try:
             where = vault.push(md_doc, vault.rel_path(until, slot_ko, test),
-                               f"{title}" + (" [일부 누락]" if partial else "") + (" [TEST]" if test else ""))
+                               f"{title}" + (" [일부 누락]" if partial else "") + (" [TEST]" if test else ""),
+                               files=assets.files)
             log(f"옵시디언 보관함 업로드 완료: {where.split(':', 1)[-1]}")
             delivered = True
         except Exception as e:

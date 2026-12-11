@@ -39,5 +39,5 @@ jobs:
           > - 확인 후 지워도 됩니다
           """
           md = "\n".join(l[10:] if l.startswith(" " * 10) else l for l in md.splitlines())
-          print(vault.push(md, f"_테스트/연결 시험 {now:%m%d-%H%M}.md", f"연결 시험 {now:%m-%d %H:%M}").split(":", 1)[-1])
+          print(vault.push(md, f"{vault.BRIEF_DIR}/_테스트/{now:%Y.%m.%d}_연결 시험 {now:%H%M}.md", f"연결 시험 {now:%m-%d %H:%M}").split(":", 1)[-1])
           PY
