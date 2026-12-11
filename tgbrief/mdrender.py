@@ -156,7 +156,7 @@ def slide(s, n, assets=None):
                 o.append(f"> [!tip] {title}")
                 o.extend(f"> - {_t(x)}" for x in b["bullets"])
             else:
-                o.append(f"**{title}**")
+                o.extend([f"**{title}**", ""])
                 o.extend(f"- {_t(x)}" for x in b["bullets"])
             o.append("")
 
@@ -180,7 +180,7 @@ def slide(s, n, assets=None):
         for d in s.get("deep") or []:
             o += [f"**{_t(d['lead'])}** {_t(d['text'])}", ""]
         if s.get("calc"):
-            o += ["**🧮 숫자로 따져보기**"] + [f"- {_t(c)}" for c in s["calc"]] + [""]
+            o += ["**🧮 숫자로 따져보기**", ""] + [f"- {_t(c)}" for c in s["calc"]] + [""]
         if s.get("so_what"):
             o += ["> [!success] So what", f"> {_t(s['so_what'])}", ""]
     if s.get("sources"):
