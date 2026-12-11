@@ -1,0 +1,43 @@
+name: vault-test
+
+# 옵시디언 보관함 업로드 시험(수동 실행): VAULT_TOKEN으로 _테스트/ 폴더에 짧은 노트를 올린다. Claude·텔레그램은 쓰지 않음.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Upload test note
+        env:
+          VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+          VAULT_REPO: ${{ vars.VAULT_REPO }}
+        run: |
+          [ -n "$VAULT_TOKEN" ] || { echo "VAULT_TOKEN 시크릿이 없습니다"; exit 1; }
+          python - <<'PY'
+          from datetime import datetime, timedelta, timezone
+          from tgbrief import vault
+          now = datetime.now(timezone(timedelta(hours=9)))
+          md = f"""---
+          date: {now:%Y-%m-%d}
+          type: 시험
+          tags: [투자브리프, 시험]
+          ---
+
+          # 보관함 연결 시험 ({now:%m-%d %H:%M} KST)
+
+          > [!tip] 💡 이 노트가 보이면 연결 성공
+          > - GitHub Actions → 비공개 저장소 업로드 정상
+          > - 확인 후 지워도 됩니다
+          """
+          md = "\n".join(l[10:] if l.startswith(" " * 10) else l for l in md.splitlines())
+          print(vault.push(md, f"_테스트/연결 시험 {now:%m%d-%H%M}.md", f"연결 시험 {now:%m-%d %H:%M}").split(":", 1)[-1])
+          PY
