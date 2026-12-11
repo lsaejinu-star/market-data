@@ -2,13 +2,16 @@
 
 HTML 슬라이드(render.py)와 같은 내용을 옵시디언에서 읽기 좋게 옮긴다.
 - 맨 위 속성(frontmatter): 날짜·아침/저녁·언급 종목·태그 → 옵시디언 검색·Dataview로 모아 보기
-- 💡 투자 아이디어 = tip 콜아웃, 핵심 = abstract 콜아웃, 긴 수치표 = 접힌 콜아웃
+- 증권사 리포트 톤: 이모지·장식 없이 남색·회색만, 빨강/파랑은 상승·하락 숫자에만
+- 핵심·투자 아이디어·시사점·수치표 = brief-* 콜아웃, 모양은 함께 올리는 CSS 스니펫(.obsidian/snippets/daily-brief.css)이
+  cssclasses: daily-brief 노트에만 적용
 - 차트는 SVG 그림으로 만들어 첨부 폴더(98. Attachments)에 따로 저장하고 본문에 ![[...]]로 넣는다
   (첨부 폴더를 주지 않으면 막대 문자 ▇ 표로 대신)
 """
 
 import html
 import re
+from pathlib import Path
 
 from .render import REF
 
@@ -20,6 +23,16 @@ API SaaS IT PC ROE ROA PER PBR PSR EBIT EBITDA FCF OPM CAPEX OPEX TAM YTD ATH M2
 FOR TOP NEW NOW ESG IMF OECD BIS ISM PMI NFP JOLTS ADP CB UMICH NAHB VIX MOVE DXY HY IG CDS OIS SOFR EFFR CME CBOE
 NYSE AMEX KOSPI KOSDAQ SPX NDX SOX RUT DJI KRX DART LLM AGI GPT CUDA CXL PCIE SSD HDD CPO AOC DSP OSAT CoWoS TSV
 ASP EML VCSEL GM OP NP DPS MAU DAU ARPU LTV CAC KPI TBD TBA ETA FY CY Q1 Q2 Q3 Q4 H1 H2 AM PM""".split())
+
+
+SNIPPET_PATH = ".obsidian/snippets/daily-brief.css"
+SNIPPET = (Path(__file__).with_name("obsidian_brief.css")).read_text(encoding="utf-8")
+EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]")
+
+
+def _plain(text):
+    """제목용: 이모지 제거."""
+    return re.sub(r"\s{2,}", " ", EMOJI.sub("", _t(text))).strip(" -—:·")
 
 
 def _t(text):
@@ -45,8 +58,8 @@ def _num(v, unit, signed):
     return s + (unit if unit in ("%", "%p", "bp") else (" " + unit if unit else ""))
 
 
-UP, DOWN, LEVEL = "#EA002C", "#1D4ED8", "#2a78d6"
-CAT = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"]
+UP, DOWN, LEVEL = "#C8102E", "#2F5FB3", "#6B7C93"   # 빨강/파랑은 등락에만, 수준값은 회청색
+CAT = ["#3E5C82", "#6F8BAD", "#9DB0C6", "#8A8F98", "#C5CED8"]  # 남색 계열 단계색
 INK = "#8a8f98"  # 밝은·어두운 테마 모두에서 읽히는 회색
 
 
@@ -70,7 +83,7 @@ def svg_chart(c):
             x += w
         for k, i in enumerate(items):
             y = TOP + 40 + RH * k
-            o.append(f'<rect x="16" y="{y + 6}" width="14" height="14" rx="3" fill="{CAT[k % len(CAT)]}"/>'
+            o.append(f'<rect x="16" y="{y + 6}" width="14" height="14" fill="{CAT[k % len(CAT)]}"/>'
                      f'<text x="38" y="{y + 18}" fill="{INK}" font-size="15">{esc(i["label"])}</text>'
                      f'<text x="{W - 16}" y="{y + 18}" fill="{INK}" font-size="15" font-weight="700" text-anchor="end">'
                      f'{i["value"]:g}{html.escape(unit)}' + ("" if unit == "%" else f' ({max(i["value"], 0) / tot * 100:.0f}%)') + '</text>')
@@ -90,11 +103,12 @@ def svg_chart(c):
             color = LEVEL if level else (UP if v >= 0 else DOWN)
             bx = zero - w if v < 0 else zero
             o.append(f'<text x="{LW - 10}" y="{y + 19}" fill="{INK}" font-size="15" text-anchor="end">{esc(i["label"])}</text>'
-                     f'<rect x="{bx:.1f}" y="{y + 5}" width="{w:.1f}" height="18" rx="3" fill="{color}"/>'
+                     f'<rect x="{bx:.1f}" y="{y + 8}" width="{w:.1f}" height="13" fill="{color}"/>'
                      f'<text x="{W - 12}" y="{y + 19}" fill="{color if not level else INK}" font-size="15" font-weight="700" '
                      f'text-anchor="end">{html.escape(_num(v, unit, not level))}</text>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" {font}>'
-            f'<text x="16" y="26" fill="{INK}" font-size="17" font-weight="700">{esc(c.get("title", ""))}</text>'
+            f'<text x="16" y="26" fill="{INK}" font-size="15" font-weight="600">{html.escape(_plain(c.get("title", "")))}</text>'
+            f'<line x1="16" y1="34" x2="{W - 16}" y2="34" stroke="{INK}" stroke-width=".6" opacity=".45"/>'
             + "".join(o) + "</svg>")
 
 
@@ -102,13 +116,15 @@ class Assets:
     """차트 SVG를 첨부 폴더에 모은다. files = {보관함 경로: SVG 문자열}."""
 
     def __init__(self, folder, prefix):
-        self.folder, self.prefix, self.files = folder, prefix, {}
+        self.folder, self.prefix, self.files = folder, prefix, {SNIPPET_PATH: SNIPPET}
+        self.n = 0
 
     def add(self, c):
         svg = svg_chart(c)
         if not svg:
             return None
-        path = f"{self.folder}/{self.prefix}_{len(self.files) + 1:02d}.svg"
+        self.n += 1
+        path = f"{self.folder}/{self.prefix}_{self.n:02d}.svg"
         self.files[path] = svg
         return path
 
@@ -134,29 +150,37 @@ def chart(c, assets=None):
             v = i["value"]
             bar = ("🟥" if v >= 0 else "🟦") if not level else ""
             rows.append((i["label"], bar + "▇" * max(1, round(abs(v) / mx * 12)), _num(v, unit, not level)))
-    return [f"**📊 {_t(c.get('title', ''))}**", ""] + _table(["항목", "", "값"], rows) + [""]
+    return [f"**{_plain(c.get('title', ''))}**", ""] + _table(["항목", "", "값"], rows) + [""]
+
+
+def _idea_title(title):
+    t = _plain(title)
+    return t if t.startswith("투자 아이디어") else f"투자 아이디어 — {t}"
 
 
 def slide(s, n, assets=None):
-    o = [f"### {n}. {_t(s['title'])}"]
+    o = [f"### {n}. {_plain(s['title'])}"]
     if s.get("tag"):
-        o.append(f"*{_t(s['tag'])}*")
+        o.append(f'<span class="brief-tag">{html.escape(_plain(s["tag"]))}</span>')
     o.append("")
     if s.get("key"):
-        o += ["> [!abstract] 핵심", f"> {_t(s['key'])}", ""]
+        o += ["> [!brief-key] 핵심", f"> {_t(s['key'])}", ""]
     if s.get("kpis"):
-        mark = {"up": "🔺", "down": "🔻"}
-        o.append(" · ".join(f"{mark.get(k.get('tone'), '')}**{_t(k['v'])}** {_t(k['l'])}" for k in s["kpis"]))
-        o.append("")
+        cls = {"up": "up", "down": "down"}
+        o += _table([_t(k["l"]) for k in s["kpis"]],
+                    [[(f'<span class="{cls[k["tone"]]}">{html.escape(_t(k["v"]))}</span>' if k.get("tone") in cls else _t(k["v"]))
+                      for k in s["kpis"]]]) + [""]
+
+    def is_idea(b):
+        return "💡" in b["title"][:3] or _plain(b["title"]).startswith("투자 아이디어")
 
     def boxes():
         for b in s.get("boxes") or []:
-            title = _t(b["title"])
-            if title.startswith("💡"):
-                o.append(f"> [!tip] {title}")
+            if is_idea(b):
+                o.append(f"> [!brief-idea] {_idea_title(b['title'])}")
                 o.extend(f"> - {_t(x)}" for x in b["bullets"])
             else:
-                o.extend([f"**{title}**", ""])
+                o.extend([f"**{_plain(b['title'])}**", ""])
                 o.extend(f"- {_t(x)}" for x in b["bullets"])
             o.append("")
 
@@ -164,27 +188,27 @@ def slide(s, n, assets=None):
         for c in s.get("charts") or []:
             o.extend(chart(c, assets))
 
-    # 투자 아이디어 박스가 있으면 차트보다 먼저
-    if s.get("boxes") and s["boxes"][0]["title"].startswith("💡"):
+    # 투자 아이디어가 있으면 차트보다 먼저
+    if s.get("boxes") and is_idea(s["boxes"][0]):
         boxes(); charts()
     else:
         charts(); boxes()
     if s.get("table_headers") and s.get("table_rows"):
         if s.get("fold_table"):
-            o += [f"> [!note]- 수치표 펼치기 ({len(s['table_rows'])}행)"] + _table(s["table_headers"], s["table_rows"], "> ")
+            o += [f"> [!brief-table]- 수치표 ({len(s['table_rows'])}행)"] + _table(s["table_headers"], s["table_rows"], "> ")
         else:
             o += _table(s["table_headers"], s["table_rows"])
         o.append("")
     if s.get("deep") or s.get("calc") or s.get("so_what"):
-        o += ["#### 🔍 상세 해설", ""]
+        o += ["#### 상세 해설", ""]
         for d in s.get("deep") or []:
-            o += [f"**{_t(d['lead'])}** {_t(d['text'])}", ""]
+            o += [f"**{_plain(d['lead'])}** {_t(d['text'])}", ""]
         if s.get("calc"):
-            o += ["**🧮 숫자로 따져보기**", ""] + [f"- {_t(c)}" for c in s["calc"]] + [""]
+            o += ["**수치 점검**", ""] + [f"- {_t(c)}" for c in s["calc"]] + [""]
         if s.get("so_what"):
-            o += ["> [!success] So what", f"> {_t(s['so_what'])}", ""]
+            o += ["> [!brief-point] 시사점", f"> {_t(s['so_what'])}", ""]
     if s.get("sources"):
-        o += [f"<small>근거: {_t(s['sources'])}</small>", ""]
+        o += [f'<span class="brief-src">근거: {html.escape(_t(s["sources"]))}</span>', ""]
     return o
 
 
@@ -213,21 +237,22 @@ def page(title, date_label, stats, sections, notes, *, date, slot_ko, light=Fals
          f'period: "{date_label}"',
          f"tickers: [{', '.join(tk)}]",
          f"tags: [투자브리프, {slot_ko}브리프" + (", 간이" if light else "") + "]",
+         "cssclasses: [daily-brief]",
          "---", "",
          f"# {title}", "",
-         f"> {date_label}",
-         "> " + " · ".join(f"**{v}** {l}" for v, l in stats), ""]
+         f'<div class="brief-meta">{html.escape(date_label)}<br>'
+         + " · ".join(f"{html.escape(l)} <b>{html.escape(v)}</b>" for v, l in stats) + "</div>", ""]
     if len(sections) > 1:
         o += ["**목차**"] + [f"{i}. [[#{tag}]]" for i, (tag, _, _, _) in enumerate(sections, 1)] + [""]
     n = 1
     for tag, deck, _, _ in sections:
-        o += ["---", "", f"## {tag}", ""]
+        o += [f"## {tag}", ""]
         if deck.get("headline"):
-            o += [f"**{_t(deck['headline'])}**", ""]
+            o += [f"**{_plain(deck['headline'])}**", ""]
         if deck.get("summary"):
-            o += ["> [!summary] 3분 요약"] + [f"> {i}. {_t(x)}" for i, x in enumerate(deck["summary"], 1)] + [""]
+            o += ["> [!brief-key] 요약"] + [f"> {i}. {_t(x)}" for i, x in enumerate(deck["summary"], 1)] + [""]
         for s in deck.get("slides", []):
             o += slide(s, n, assets)
             n += 1
-    o += ["---", "", "## 수집·분석 범위", ""] + [f"- {x}" for x in notes] + [""]
+    o += ["## 수집·분석 범위", ""] + [f'<span class="brief-src">{html.escape(x)}</span><br>' for x in notes] + [""]
     return "\n".join(o)
