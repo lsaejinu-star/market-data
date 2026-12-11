@@ -1,0 +1,38 @@
+/* 투자 브리프 노트 전용 스타일(증권사 리포트 톤).
+   브리프 노트 속성의 cssclasses: daily-brief 에만 적용되어 다른 노트에는 영향이 없다.
+   옵시디언 설정 > 모양(Appearance) > CSS 스니펫에서 'daily-brief'를 한 번 켜면 된다. */
+.daily-brief {
+  --brief-accent: #1f3a5f; --brief-muted: #6b7280; --brief-rule: #d9dee4;
+  --brief-up: #c8102e; --brief-down: #1f4e9c; --brief-fill: rgba(31, 58, 95, .05);
+}
+.theme-dark .daily-brief {
+  --brief-accent: #9db4d3; --brief-muted: #9097a1; --brief-rule: #3a3f47;
+  --brief-up: #f0606a; --brief-down: #6f9ce8; --brief-fill: rgba(157, 180, 211, .06);
+}
+.daily-brief h1 { font-size: 1.7em; font-weight: 700; letter-spacing: -.01em;
+  border-bottom: 2px solid var(--brief-accent); padding-bottom: .35em; margin-bottom: .3em; }
+.daily-brief h2 { font-size: 1.2em; font-weight: 700; color: var(--brief-accent);
+  border-bottom: 1px solid var(--brief-rule); padding-bottom: .3em; margin-top: 2.2em; }
+.daily-brief h3 { font-size: 1.08em; font-weight: 700; margin: 2em 0 .1em; }
+.daily-brief h4 { font-size: .9em; font-weight: 700; color: var(--brief-muted); margin-top: 1.4em; }
+.daily-brief hr { border: none; border-top: 1px solid var(--brief-rule); margin: 1.6em 0; }
+.daily-brief .brief-meta { font-size: .82em; color: var(--brief-muted); }
+.daily-brief .brief-tag { font-size: .76em; color: var(--brief-muted); letter-spacing: .05em; }
+.daily-brief .brief-src { font-size: .78em; color: var(--brief-muted); }
+.daily-brief .up { color: var(--brief-up); font-weight: 600; }
+.daily-brief .down { color: var(--brief-down); font-weight: 600; }
+.daily-brief table { font-size: .88em; border-collapse: collapse; }
+.daily-brief th { background: transparent !important; border: none !important; font-weight: 600;
+  color: var(--brief-muted); border-bottom: 1.5px solid var(--brief-accent) !important; text-align: left; }
+.daily-brief td { border: none !important; border-bottom: 1px solid var(--brief-rule) !important; }
+.daily-brief .callout[data-callout^="brief-"] { --callout-color: 31, 58, 95; background: transparent;
+  border: none; border-left: 3px solid var(--brief-accent); border-radius: 0; padding: .35em 0 .35em 1em; mix-blend-mode: normal; }
+.theme-dark .daily-brief .callout[data-callout^="brief-"] { --callout-color: 157, 180, 211; }
+.daily-brief .callout[data-callout^="brief-"] .callout-icon { display: none; }
+.daily-brief .callout[data-callout^="brief-"] .callout-title { color: var(--brief-accent); font-size: .8em;
+  font-weight: 700; letter-spacing: .04em; padding: 0; gap: 0; }
+.daily-brief .callout[data-callout^="brief-"] .callout-content { padding: 0; }
+.daily-brief .callout[data-callout="brief-idea"] { background: var(--brief-fill); padding-right: 1em; }
+.daily-brief .callout[data-callout="brief-key"] .callout-content { font-weight: 500; }
+.daily-brief .callout[data-callout="brief-table"] { border-left-color: var(--brief-rule); }
+.daily-brief img[src$=".svg"] { margin: .4em 0 .2em; }
