@@ -167,9 +167,10 @@ def slide(s, n, assets=None):
         o += ["> [!brief-key] 핵심", f"> {_t(s['key'])}", ""]
     if s.get("kpis"):
         cls = {"up": "up", "down": "down"}
-        o += _table([_t(k["l"]) for k in s["kpis"]],
-                    [[(f'<span class="{cls[k["tone"]]}">{html.escape(_t(k["v"]))}</span>' if k.get("tone") in cls else _t(k["v"]))
-                      for k in s["kpis"]]]) + [""]
+        o += ["> [!brief-kpi] 주요 수치"] + _table(
+            [_t(k["l"]) for k in s["kpis"]],
+            [[(f'<span class="{cls[k["tone"]]}">{html.escape(_t(k["v"]))}</span>' if k.get("tone") in cls else _t(k["v"]))
+              for k in s["kpis"]]], "> ") + [""]
 
     def is_idea(b):
         return "💡" in b["title"][:3] or _plain(b["title"]).startswith("투자 아이디어")
@@ -254,5 +255,5 @@ def page(title, date_label, stats, sections, notes, *, date, slot_ko, light=Fals
         for s in deck.get("slides", []):
             o += slide(s, n, assets)
             n += 1
-    o += ["## 수집·분석 범위", ""] + [f'<span class="brief-src">{html.escape(x)}</span><br>' for x in notes] + [""]
+    o += ["## 수집·분석 범위", ""] + [f"- <span class=\"brief-note\">{html.escape(x)}</span>" for x in notes] + [""]
     return "\n".join(o)

@@ -1,38 +1,82 @@
-/* 투자 브리프 노트 전용 스타일(증권사 리포트 톤).
+/* 투자 브리프 노트 전용 스타일(증권사 리포트 톤, 어두운 테마 가독성 우선).
    브리프 노트 속성의 cssclasses: daily-brief 에만 적용되어 다른 노트에는 영향이 없다.
-   옵시디언 설정 > 모양(Appearance) > CSS 스니펫에서 'daily-brief'를 한 번 켜면 된다. */
+   옵시디언 설정 > 모양(Appearance) > CSS 스니펫에서 'daily-brief'를 켜면 된다(기기마다 한 번).
+   구조: 섹션(##) = 굵은 밑줄 제목 / 항목(###) = 색 띠 제목 / 소분류 = 작은 라벨 + 왼쪽 색 막대 */
 .daily-brief {
-  --brief-accent: #1f3a5f; --brief-muted: #6b7280; --brief-rule: #d9dee4;
-  --brief-up: #c8102e; --brief-down: #1f4e9c; --brief-fill: rgba(31, 58, 95, .05);
+  --b-accent: #1f3a5f; --b-muted: #6b7280; --b-rule: #d9dee4; --b-text-strong: #111827;
+  --b-band-bg: #1f3a5f; --b-band-fg: #ffffff; --b-band-num: #9fc0e8;
+  --b-panel: #f4f6f9; --b-idea: #a8670f; --b-idea-fill: #fbf5ea;
+  --b-up: #c8102e; --b-down: #1f4e9c;
 }
 .theme-dark .daily-brief {
-  --brief-accent: #9db4d3; --brief-muted: #9097a1; --brief-rule: #3a3f47;
-  --brief-up: #f0606a; --brief-down: #6f9ce8; --brief-fill: rgba(157, 180, 211, .06);
+  --b-accent: #8fb3e0; --b-muted: #98a0aa; --b-rule: #343b45; --b-text-strong: #f3f4f6;
+  --b-band-bg: #243650; --b-band-fg: #f1f5fb; --b-band-num: #8fb3e0;
+  --b-panel: #1b2029; --b-idea: #e2b35f; --b-idea-fill: #2a2418;
+  --b-up: #f26d75; --b-down: #79a6f0;
 }
-.daily-brief h1 { font-size: 1.7em; font-weight: 700; letter-spacing: -.01em;
-  border-bottom: 2px solid var(--brief-accent); padding-bottom: .35em; margin-bottom: .3em; }
-.daily-brief h2 { font-size: 1.2em; font-weight: 700; color: var(--brief-accent);
-  border-bottom: 1px solid var(--brief-rule); padding-bottom: .3em; margin-top: 2.2em; }
-.daily-brief h3 { font-size: 1.08em; font-weight: 700; margin: 2em 0 .1em; }
-.daily-brief h4 { font-size: .9em; font-weight: 700; color: var(--brief-muted); margin-top: 1.4em; }
-.daily-brief hr { border: none; border-top: 1px solid var(--brief-rule); margin: 1.6em 0; }
-.daily-brief .brief-meta { font-size: .82em; color: var(--brief-muted); }
-.daily-brief .brief-tag { font-size: .76em; color: var(--brief-muted); letter-spacing: .05em; }
-.daily-brief .brief-src { font-size: .78em; color: var(--brief-muted); }
-.daily-brief .up { color: var(--brief-up); font-weight: 600; }
-.daily-brief .down { color: var(--brief-down); font-weight: 600; }
-.daily-brief table { font-size: .88em; border-collapse: collapse; }
-.daily-brief th { background: transparent !important; border: none !important; font-weight: 600;
-  color: var(--brief-muted); border-bottom: 1.5px solid var(--brief-accent) !important; text-align: left; }
-.daily-brief td { border: none !important; border-bottom: 1px solid var(--brief-rule) !important; }
-.daily-brief .callout[data-callout^="brief-"] { --callout-color: 31, 58, 95; background: transparent;
-  border: none; border-left: 3px solid var(--brief-accent); border-radius: 0; padding: .35em 0 .35em 1em; mix-blend-mode: normal; }
-.theme-dark .daily-brief .callout[data-callout^="brief-"] { --callout-color: 157, 180, 211; }
+.daily-brief strong { color: var(--b-text-strong); }
+
+/* 문서 제목·머리 정보 */
+.daily-brief h1 { font-size: 1.65em; font-weight: 800; letter-spacing: -.01em;
+  border-bottom: 3px solid var(--b-accent); padding-bottom: .35em; margin-bottom: .4em; }
+.daily-brief .brief-meta { font-size: .8em; color: var(--b-muted); line-height: 1.7; }
+
+/* 섹션(투자 아이디어 · 텔레그램 / 리포트 갤러리 / 시장 수치) */
+.daily-brief h2 { font-size: 1.25em; font-weight: 800; color: var(--b-accent); letter-spacing: .01em;
+  border-bottom: 2px solid var(--b-accent); padding-bottom: .3em; margin: 3em 0 .6em; }
+
+/* 항목(1, 2, 3 …): 색 띠로 한눈에 구분 */
+.daily-brief h3 { font-size: 1.12em; font-weight: 750; line-height: 1.45;
+  background: var(--b-band-bg); color: var(--b-band-fg);
+  border-left: 6px solid var(--b-band-num); border-radius: 4px;
+  padding: .6em .9em; margin: 3.2em 0 .35em; }
+.daily-brief .brief-num { color: var(--b-band-num); font-weight: 800; margin-right: .45em; }
+.daily-brief .brief-tag { display: block; font-size: .72em; font-weight: 600; letter-spacing: .1em;
+  color: var(--b-muted); margin: 0 0 1em .2em; text-transform: uppercase; }
+
+/* 소분류 라벨: 상세 해설 등(h4) */
+.daily-brief h4 { font-size: .78em; font-weight: 800; letter-spacing: .1em; color: var(--b-accent);
+  border-bottom: 1px solid var(--b-rule); padding-bottom: .3em; margin: 2em 0 .8em; }
+.daily-brief .brief-sub { display: block; font-size: .78em; font-weight: 800; letter-spacing: .08em;
+  color: var(--b-muted); margin: 1.4em 0 .3em; }
+
+/* 소분류 박스: 핵심 · 주요 수치 · 투자 아이디어 · 시사점 · 수치표 */
+.daily-brief .callout[data-callout^="brief-"] { --callout-color: 31, 58, 95; mix-blend-mode: normal;
+  background: var(--b-panel); border: none; border-left: 4px solid var(--b-accent); border-radius: 4px;
+  padding: .75em 1em .8em; margin: 1em 0; }
+.theme-dark .daily-brief .callout[data-callout^="brief-"] { --callout-color: 143, 179, 224; }
 .daily-brief .callout[data-callout^="brief-"] .callout-icon { display: none; }
-.daily-brief .callout[data-callout^="brief-"] .callout-title { color: var(--brief-accent); font-size: .8em;
-  font-weight: 700; letter-spacing: .04em; padding: 0; gap: 0; }
+.daily-brief .callout[data-callout^="brief-"] .callout-title { padding: 0; gap: 0; margin-bottom: .35em;
+  font-size: .74em; font-weight: 800; letter-spacing: .1em; color: var(--b-accent); }
 .daily-brief .callout[data-callout^="brief-"] .callout-content { padding: 0; }
-.daily-brief .callout[data-callout="brief-idea"] { background: var(--brief-fill); padding-right: 1em; }
-.daily-brief .callout[data-callout="brief-key"] .callout-content { font-weight: 500; }
-.daily-brief .callout[data-callout="brief-table"] { border-left-color: var(--brief-rule); }
-.daily-brief img[src$=".svg"] { margin: .4em 0 .2em; }
+.daily-brief .callout[data-callout^="brief-"] .callout-content > :first-child { margin-top: 0; }
+.daily-brief .callout[data-callout^="brief-"] .callout-content > :last-child { margin-bottom: 0; }
+.daily-brief .callout[data-callout="brief-key"] .callout-content { font-size: 1.02em; font-weight: 500; }
+/* 투자 아이디어: 가장 중요한 부분만 호박색으로 */
+.daily-brief .callout[data-callout="brief-idea"] { background: var(--b-idea-fill); border-left-color: var(--b-idea); }
+.daily-brief .callout[data-callout="brief-idea"] .callout-title { color: var(--b-idea); }
+.daily-brief .callout[data-callout="brief-point"] { background: transparent; border-left-style: double; border-left-width: 5px; }
+.daily-brief .callout[data-callout="brief-table"] { background: transparent; border-left-color: var(--b-rule); }
+/* 주요 수치: 값은 크게, 이름은 작게 */
+.daily-brief .callout[data-callout="brief-kpi"] { background: transparent; border-left-color: var(--b-rule); }
+.daily-brief .callout[data-callout="brief-kpi"] table { width: 100%; table-layout: fixed; margin: 0; }
+.daily-brief .callout[data-callout="brief-kpi"] th { font-size: .76em; font-weight: 600; line-height: 1.35;
+  border-bottom: none !important; vertical-align: bottom; white-space: normal; }
+.daily-brief .callout[data-callout="brief-kpi"] td { font-size: 1.15em; font-weight: 750; border-bottom: none !important; }
+
+/* 표 */
+.daily-brief table { font-size: .88em; border-collapse: collapse; }
+.daily-brief th { background: transparent !important; border: none !important; font-weight: 700;
+  color: var(--b-muted); border-bottom: 1.5px solid var(--b-accent) !important; text-align: left; }
+.daily-brief td { border: none !important; border-bottom: 1px solid var(--b-rule) !important; }
+
+/* 등락 숫자 */
+.daily-brief .up { color: var(--b-up); font-weight: 700; }
+.daily-brief .down { color: var(--b-down); font-weight: 700; }
+
+/* 근거·부록 */
+.daily-brief .brief-src { display: block; font-size: .76em; color: var(--b-muted); margin: 1em 0 .2em;
+  padding-top: .5em; border-top: 1px dashed var(--b-rule); }
+.daily-brief .brief-note { display: block; font-size: .78em; color: var(--b-muted); line-height: 1.6; }
+.daily-brief hr { border: none; border-top: 1px solid var(--b-rule); margin: 1.6em 0; }
+.daily-brief img[src$=".svg"] { margin: .6em 0 .3em; }
