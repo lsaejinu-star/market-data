@@ -57,18 +57,32 @@
 .daily-brief .callout[data-callout="brief-idea"] .callout-title { color: var(--b-idea); }
 .daily-brief .callout[data-callout="brief-point"] { background: transparent; border-left-style: double; border-left-width: 5px; }
 .daily-brief .callout[data-callout="brief-table"] { background: transparent; border-left-color: var(--b-rule); }
-/* 주요 수치: 값은 크게, 이름은 작게 */
+/* 주요 수치: 세로 '지표 | 수치' 표 — 머리줄 숨김, 값은 오른쪽·굵게 */
 .daily-brief .callout[data-callout="brief-kpi"] { background: transparent; border-left-color: var(--b-rule); }
-.daily-brief .callout[data-callout="brief-kpi"] table { width: 100%; table-layout: fixed; margin: 0; }
-.daily-brief .callout[data-callout="brief-kpi"] th { font-size: .76em; font-weight: 600; line-height: 1.35;
-  border-bottom: none !important; vertical-align: bottom; white-space: normal; }
-.daily-brief .callout[data-callout="brief-kpi"] td { font-size: 1.15em; font-weight: 750; border-bottom: none !important; }
+.daily-brief .callout[data-callout="brief-kpi"] table { width: 100%; margin: 0; }
+.daily-brief .callout[data-callout="brief-kpi"] thead { display: none; }
+.daily-brief .callout[data-callout="brief-kpi"] td { padding: .42em .2em; }
+.daily-brief .callout[data-callout="brief-kpi"] td:first-child { color: var(--b-muted); }
+.daily-brief .callout[data-callout="brief-kpi"] td:last-child { font-weight: 750; font-size: 1.05em;
+  text-align: right; white-space: nowrap; }
 
-/* 표 */
-.daily-brief table { font-size: .88em; border-collapse: collapse; }
+/* 표: 증권사 리포트식 정렬 — 글자 왼쪽, 숫자 오른쪽, 단어 단위 줄바꿈, 고정폭 숫자 */
+.daily-brief .table-wrapper, .daily-brief .markdown-rendered .table-wrapper { width: 100%; overflow-x: auto; }
+.daily-brief table { width: 100%; font-size: .88em; border-collapse: collapse;
+  word-break: keep-all; overflow-wrap: break-word; line-height: 1.45;
+  font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
 .daily-brief th { background: transparent !important; border: none !important; font-weight: 700;
-  color: var(--b-muted); border-bottom: 1.5px solid var(--b-accent) !important; text-align: left; }
-.daily-brief td { border: none !important; border-bottom: 1px solid var(--b-rule) !important; }
+  color: var(--b-muted); border-bottom: 1.5px solid var(--b-accent) !important;
+  vertical-align: bottom; padding: .45em .6em; font-size: .92em; }
+.daily-brief td { border: none !important; border-bottom: 1px solid var(--b-rule) !important;
+  vertical-align: top; padding: .45em .6em; }
+.daily-brief th:first-child, .daily-brief td:first-child { padding-left: .2em; min-width: 5.5em; }
+.daily-brief td:first-child { font-weight: 600; }
+.daily-brief th[align="right"], .daily-brief td[align="right"],
+.daily-brief th[style*="right"], .daily-brief td[style*="right"] { text-align: right; white-space: nowrap; }
+.daily-brief th[align="left"], .daily-brief td[align="left"],
+.daily-brief th[style*="left"], .daily-brief td[style*="left"] { text-align: left; }
+.daily-brief tbody tr:last-child td { border-bottom: 1.5px solid var(--b-accent) !important; }
 
 /* 등락 숫자 */
 .daily-brief .up { color: var(--b-up); font-weight: 700; }

@@ -44,12 +44,29 @@ def _cell(text):
     return _t(str(text)).replace("|", "\\|").replace("\n", "<br>")
 
 
+NUMERIC = re.compile(r"^[~≈약]?\s*[▲▼↑↓+\-−±]?\s*[$₩€¥]?\s*\d[\d,]*(\.\d+)?\s*"
+                     r"(%p?|bp|bps|배|x|X|원|달러|억|조|만|천|억원|조원|억달러|B|M|K|T|pt|p)?"
+                     r"(\s*[→~/\-–]\s*[▲▼+\-−]?[$₩]?\d[\d,]*(\.\d+)?\s*(%p?|bp|배|x|원|억|조|B|M|pt)?)?$")
+
+
+def _is_num(text):
+    t = re.sub(r"<[^>]+>|\*\*", "", _t(str(text))).strip()
+    return bool(t) and bool(NUMERIC.match(t))
+
+
 def _table(headers, rows, prefix=""):
+    """증권사 표 규칙: 숫자 열은 오른쪽, 글자 열은 왼쪽 정렬(열마다 자동 판별)."""
+    n = len(headers)
+    rows = [list(r)[:n] + [""] * (n - len(r)) for r in rows]
+    align = []
+    for j in range(n):
+        vals = [r[j] for r in rows if _t(str(r[j]))]
+        num = j > 0 and vals and sum(map(_is_num, vals)) >= 0.6 * len(vals)
+        align.append("---:" if num else ":---")
     o = [prefix + "| " + " | ".join(_cell(h) for h in headers) + " |",
-         prefix + "|" + "---|" * len(headers)]
+         prefix + "|" + "|".join(align) + "|"]
     for r in rows:
-        r = list(r) + [""] * (len(headers) - len(r))
-        o.append(prefix + "| " + " | ".join(_cell(c) for c in r[:len(headers)]) + " |")
+        o.append(prefix + "| " + " | ".join(_cell(c) for c in r) + " |")
     return o
 
 
@@ -69,8 +86,17 @@ def svg_chart(c):
     if not items:
         return None
     unit = c.get("unit", "")
-    esc = lambda x: html.escape(_t(str(x)))
-    W, LW, VW, RH, TOP = 680, 170, 96, 30, 44
+    W, VW, RH, TOP = 680, 96, 30, 44
+    tw = lambda x: sum(15 if ord(ch) > 0x2E80 else 8.5 for ch in x)   # 글자폭 추정(한글≈15, 영문≈8.5)
+
+    def fit(x, room):
+        x = _plain(str(x))
+        if tw(x) <= room:
+            return x
+        while x and tw(x + "…") > room:
+            x = x[:-1]
+        return x.rstrip() + "…"
+    LW = int(min(max(max(tw(_plain(str(i["label"]))) for i in items) + 22, 110), 280))
     font = 'font-family="-apple-system,\'Apple SD Gothic Neo\',\'Noto Sans KR\',\'Malgun Gothic\',sans-serif"'
     o = []
     if c.get("kind") == "stack":
@@ -84,7 +110,7 @@ def svg_chart(c):
         for k, i in enumerate(items):
             y = TOP + 40 + RH * k
             o.append(f'<rect x="16" y="{y + 6}" width="14" height="14" fill="{CAT[k % len(CAT)]}"/>'
-                     f'<text x="38" y="{y + 18}" fill="{INK}" font-size="15">{esc(i["label"])}</text>'
+                     f'<text x="38" y="{y + 18}" fill="{INK}" font-size="15">{html.escape(fit(i["label"], W - 200))}</text>'
                      f'<text x="{W - 16}" y="{y + 18}" fill="{INK}" font-size="15" font-weight="700" text-anchor="end">'
                      f'{i["value"]:g}{html.escape(unit)}' + ("" if unit == "%" else f' ({max(i["value"], 0) / tot * 100:.0f}%)') + '</text>')
     else:
@@ -102,7 +128,7 @@ def svg_chart(c):
             w = max(abs(v) * scale, 2)
             color = LEVEL if level else (UP if v >= 0 else DOWN)
             bx = zero - w if v < 0 else zero
-            o.append(f'<text x="{LW - 10}" y="{y + 19}" fill="{INK}" font-size="15" text-anchor="end">{esc(i["label"])}</text>'
+            o.append(f'<text x="{LW - 10}" y="{y + 19}" fill="{INK}" font-size="15" text-anchor="end">{html.escape(fit(i["label"], LW - 18))}</text>'
                      f'<rect x="{bx:.1f}" y="{y + 8}" width="{w:.1f}" height="13" fill="{color}"/>'
                      f'<text x="{W - 12}" y="{y + 19}" fill="{color if not level else INK}" font-size="15" font-weight="700" '
                      f'text-anchor="end">{html.escape(_num(v, unit, not level))}</text>')
@@ -168,9 +194,10 @@ def slide(s, n, assets=None):
     if s.get("kpis"):
         cls = {"up": "up", "down": "down"}
         o += ["> [!brief-kpi] 주요 수치"] + _table(
-            [_t(k["l"]) for k in s["kpis"]],
-            [[(f'<span class="{cls[k["tone"]]}">{html.escape(_t(k["v"]))}</span>' if k.get("tone") in cls else _t(k["v"]))
-              for k in s["kpis"]]], "> ") + [""]
+            ["지표", "수치"],
+            [[_t(k["l"]),
+              (f'<span class="{cls[k["tone"]]}">{html.escape(_t(k["v"]))}</span>' if k.get("tone") in cls else _t(k["v"]))]
+             for k in s["kpis"]], "> ") + [""]
 
     def is_idea(b):
         return "💡" in b["title"][:3] or _plain(b["title"]).startswith("투자 아이디어")
