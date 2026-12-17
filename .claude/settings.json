@@ -6,7 +6,11 @@
       "mcp__Microsoft_365__sharepoint_search",
       "mcp__Microsoft_365__sharepoint_upload_file",
       "mcp__Microsoft_365__outlook_send_mail",
-      "mcp__Google_Calendar__list_events"
+      "mcp__Google_Calendar__list_events",
+      "Bash(python3:*)",
+      "Bash(cd:*)",
+      "mcp__Microsoft_365__sharepoint_folder_search",
+      "mcp__claude-code-remote__read_documentation"
     ]
   }
 }
