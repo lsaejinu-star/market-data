@@ -161,7 +161,7 @@ def _light_sections(posts, digests, analyses):
             rows.append((0, ["(요약 전)", p["title"], (p["text"] or "(이미지 글)")[:140].replace("\n", " ")]))
     rows.sort(key=lambda x: x[0])
     s = _blank("TELEGRAM", "채널 글 요약표", "1단계(03:00)에서 AI가 요약한 내용과 이후 글의 원문 앞부분입니다(간이 버전).")
-    s["table_headers"], s["table_rows"] = ["분류", "채널", "내용"], [r for _, r in rows[:120]]
+    s["table_headers"], s["table_rows"] = ["분류", "채널", "내용"], [r for _, r in rows]
     s["sources"] = "구독 텔레그램 채널"
     out.append(("텔레그램 채널 요약(간이)", {"headline": "", "summary": [], "slides": [s]}, None, "brief"))
     if analyses:
@@ -232,7 +232,6 @@ def main():
         log("Claude 사용 불가 → 간이 브리프로 전환")
         notes.append("Claude를 호출할 수 없어(사용 한도 소진 또는 인증 문제 추정) AI 분석 없이 채널 글 원문 요약표로 보냈습니다. "
                      "원인: " + llm.UNAVAILABLE["reason"][:120])
-    tg_lines = "\n".join(f"- [{d['category']}] {d['line']}" for d in digests.values() if d["importance"] >= 2)[:20000]
 
     def result(fut, label):
         if not fut:
@@ -270,10 +269,25 @@ def main():
     if brief_posts and digests and not light:
         try:
             tg_deck = analyze.channel_brief(brief_posts, digests, with_macro=True, covered=covered)
-            extra, low = analyze.coverage_slide(brief_posts, digests, [tg_deck])
-            if extra:
-                tg_deck["slides"].append(extra)
-            log(f"브리프 슬라이드 {len(tg_deck['slides'])}장, 본문 외 소식 {len(extra['table_rows']) if extra else 0}건, 잡담·중복 {low}건")
+            n_body = len(tg_deck["slides"])
+            # 원문 대조 검수: 글마다 본문 반영 여부 + 원문과 다르게 쓴 서술 찾기(실패해도 근거 번호 기준 누락 점검은 그대로)
+            audit, errs = None, []
+            try:
+                audit, errs = analyze.audit_deck(brief_posts, digests, tg_deck)
+                analyze.apply_corrections(tg_deck, errs, brief_posts)
+            except Exception:
+                log("원문 대조 검수 실패: " + traceback.format_exc().splitlines()[-1])
+                notes.append("원문 대조 검수가 실패해, 이번에는 AI가 밝힌 근거 글 번호만으로 누락을 점검했습니다.")
+            analyze.attach_links(tg_deck, brief_posts)
+            extra, cov = analyze.coverage_slides(brief_posts, digests, [tg_deck], audit)
+            tg_deck["slides"] += extra
+            log(f"브리프 슬라이드 {n_body}장 · 원문 대조 {len(audit or {})}건"
+                f"(본문 미반영 {cov['missing']}건·일부 반영 {cov['partial']}건 → '그 밖에' 표로 보완, 원문과 다른 서술 {len(errs)}건 표시)"
+                f" · 잡담·공지 분류 {cov['low']}건(접힌 목록)")
+            if audit is not None:
+                notes.append(f"원문 대조 검수: 글 {len(audit)}건을 본문과 맞대어 확인 — 본문에 없거나 일부만 들어간 {cov['missing'] + cov['partial']}건은 "
+                             f"'그 밖에 알아둘 소식'에 보완, 원문과 다르게 쓴 서술 {len(errs)}건은 해당 슬라이드에 '⚠ 원문 대조 정정'으로 표시"
+                             f", 잡담·공지로 분류된 {cov['low']}건은 접힌 목록으로 남김.")
         except Exception:
             log("채널 브리프 생성 실패: " + traceback.format_exc().splitlines()[-1])
             notes.append("채널 브리프 생성 중 오류가 발생해 이번 메일에서 제외됐습니다.")
@@ -317,7 +331,7 @@ def main():
 
     date_label = f"텔레그램 {since:%m.%d %H:%M} ~ {until:%m.%d %H:%M} KST" + (f" · 미국장 {bd} 종가 기준" if bd else "")
     notes += [f"수집 대상: 구독 채널 {n_channels}개 + 리포트 갤러리",
-              f"채널 글 {len(brief_posts)}건을 모두 읽고(이미지 {n_img}장 포함) 본문 또는 '그 밖에 알아둘 소식'에 반영했습니다."
+              f"채널 글 {len(brief_posts)}건을 모두 읽고(이미지 {n_img}장 포함) 본문·'그 밖에 알아둘 소식'·잡담 목록 중 한 곳에 빠짐없이 실었습니다."
               + (f" ({cut:%H:%M} 이전 {len(prev_posts)}건은 {cut:%H:%M}에 1차로, 이후 {len(new_posts)}건은 {until:%H:%M}에 읽음)" if st else ""),
               f"영상·투표 등 내용을 읽을 수 없는 글 {media_only}건은 제외됐습니다.",
               f"리포트 {n_groups}건 중 미국 증시 관련 {n_us}건 분석"]

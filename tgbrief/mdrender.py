@@ -202,8 +202,19 @@ def slide(s, n, assets=None):
     def is_idea(b):
         return "💡" in b["title"][:3] or _plain(b["title"]).startswith("투자 아이디어")
 
+    def is_warn(b):
+        return b["title"].startswith("⚠")
+
+    # 원문 대조 정정: 본문을 읽기 전에 보이도록 핵심 바로 아래 경고 상자로
+    for b in [b for b in s.get("boxes") or [] if is_warn(b)]:
+        o.append("> [!brief-warn] 원문 대조 정정 — 아래 본문 중 원문과 다르게 쓰인 부분")
+        o.extend(f"> - {_t(x)}" for x in b["bullets"])
+        o.append("")
+
     def boxes():
         for b in s.get("boxes") or []:
+            if is_warn(b):
+                continue
             if is_idea(b):
                 o.append(f"> [!brief-idea] {_idea_title(b['title'])}")
                 o.extend(f"> - {_t(x)}" for x in b["bullets"])
@@ -217,13 +228,14 @@ def slide(s, n, assets=None):
             o.extend(chart(c, assets))
 
     # 투자 아이디어가 있으면 차트보다 먼저
-    if s.get("boxes") and is_idea(s["boxes"][0]):
+    if s.get("boxes") and is_idea(next((b for b in s["boxes"] if not is_warn(b)), {"title": ""})):
         boxes(); charts()
     else:
         charts(); boxes()
     if s.get("table_headers") and s.get("table_rows"):
         if s.get("fold_table"):
-            o += [f"> [!brief-table]- 수치표 ({len(s['table_rows'])}행)"] + _table(s["table_headers"], s["table_rows"], "> ")
+            label = s.get("fold_label") or f"수치표 ({len(s['table_rows'])}행)"
+            o += [f"> [!brief-table]- {label}"] + _table(s["table_headers"], s["table_rows"], "> ")
         else:
             o += _table(s["table_headers"], s["table_rows"])
         o.append("")
@@ -237,6 +249,8 @@ def slide(s, n, assets=None):
             o += ["> [!brief-point] 시사점", f"> {_t(s['so_what'])}", ""]
     if s.get("sources"):
         o += [f'<span class="brief-src">근거: {html.escape(_t(s["sources"]))}</span>', ""]
+    if s.get("links"):  # 근거 글 원문(텔레그램) 링크 — 접어 두고 필요할 때 펼쳐 확인
+        o += [f"> [!brief-table]- 원문 보기 ({len(s['links'])}건)"] + [f"> - {x}" for x in s["links"]] + [""]
     return o
 
 

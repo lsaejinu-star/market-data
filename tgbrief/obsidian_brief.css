@@ -5,13 +5,13 @@
 .daily-brief {
   --b-accent: #1f3a5f; --b-muted: #6b7280; --b-rule: #d9dee4; --b-text-strong: #111827;
   --b-band-bg: #1f3a5f; --b-band-fg: #ffffff; --b-band-num: #9fc0e8;
-  --b-panel: #f4f6f9; --b-idea: #a8670f; --b-idea-fill: #fbf5ea;
+  --b-panel: #f4f6f9; --b-idea: #a8670f; --b-idea-fill: #fbf5ea; --b-warn: #b3261e; --b-warn-fill: #fbeeee;
   --b-up: #c8102e; --b-down: #1f4e9c;
 }
 .theme-dark .daily-brief {
   --b-accent: #8fb3e0; --b-muted: #98a0aa; --b-rule: #343b45; --b-text-strong: #f3f4f6;
   --b-band-bg: #243650; --b-band-fg: #f1f5fb; --b-band-num: #8fb3e0;
-  --b-panel: #1b2029; --b-idea: #e2b35f; --b-idea-fill: #2a2418;
+  --b-panel: #1b2029; --b-idea: #e2b35f; --b-idea-fill: #2a2418; --b-warn: #f08a80; --b-warn-fill: #2c1b1b;
   --b-up: #f26d75; --b-down: #79a6f0;
 }
 .daily-brief strong { color: var(--b-text-strong); }
@@ -65,6 +65,10 @@
 .daily-brief .callout[data-callout="brief-kpi"] td:first-child { color: var(--b-muted); }
 .daily-brief .callout[data-callout="brief-kpi"] td:last-child { font-weight: 750; font-size: 1.05em;
   text-align: right; white-space: nowrap; }
+
+/* 원문 대조 정정: 유일하게 붉은 계열 — 원문과 다르게 쓰인 부분 경고 */
+.daily-brief .callout[data-callout="brief-warn"] { background: var(--b-warn-fill); border-left-color: var(--b-warn); }
+.daily-brief .callout[data-callout="brief-warn"] .callout-title { color: var(--b-warn); }
 
 /* 표: 증권사 리포트식 정렬 — 글자 왼쪽, 숫자 오른쪽, 단어 단위 줄바꿈, 고정폭 숫자 */
 .daily-brief .table-wrapper, .daily-brief .markdown-rendered .table-wrapper { width: 100%; overflow-x: auto; }
