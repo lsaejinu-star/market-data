@@ -48,7 +48,7 @@ def build(today, nar, tg_deck, rep_deck):
                 checks.append({"idea": i["idea"], "check": i["check"]})
     for deck in (tg_deck, rep_deck):
         for s in (deck or {}).get("slides", []):
-            if s.get("tag") != "MORE NEWS":
+            if s.get("tag") not in ("MORE NEWS", "SKIPPED"):
                 topics.append({"topic": s["title"], "summary": s["key"]})
     return {"date": today, "topics": topics, "checks": checks}
 
