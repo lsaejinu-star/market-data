@@ -30,6 +30,11 @@ on:
         description: "자동 실행(타이머가 호출) — 예약 실행과 같은 규칙 적용"
         type: boolean
         default: false
+      backend:
+        description: "AI 엔진(claude: 기존 운영 / agy: 안티그래비티 수동 시험용)"
+        type: choice
+        options: [claude, agy]
+        default: claude
 
 permissions:
   contents: write   # 직전 브리프 기억(암호화) 저장
@@ -106,8 +111,14 @@ jobs:
         if: steps.dup.outputs.skip != 'true'
         run: |
           pip install -r requirements-telegram.txt -r requirements.txt
-          npm install -g @anthropic-ai/claude-code
-          claude --version
+          if [ "${{ github.event_name == 'workflow_dispatch' && inputs.backend == 'agy' && '1' || '0' }}" = "1" ]; then
+            curl -fsSL https://antigravity.google/cli/install.sh | bash
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+            "$HOME/.local/bin/agy" --version
+          else
+            npm install -g @anthropic-ai/claude-code
+            claude --version
+          fi
 
       - name: Load last brief memory
         if: steps.dup.outputs.skip != 'true'
@@ -128,6 +139,7 @@ jobs:
           TG_MEMORY: ${{ runner.temp }}/brief_memory.json
           TG_MEMORY_OUT: ${{ runner.temp }}/brief_memory_new.json
           TG_TEST: ${{ (github.event_name == 'workflow_dispatch' && inputs.test) && '1' || '0' }}
+          TG_LLM_BACKEND: ${{ (github.event_name == 'workflow_dispatch' && inputs.backend) || 'claude' }}
           TG_CLAUDE_DEADLINE: "07:15"
           TG_AUTO: ${{ (github.event_name == 'schedule' || inputs.auto) && '1' || '0' }}
           TG_FORCE_LIGHT: ${{ steps.dup.outputs.force_light }}
@@ -135,6 +147,7 @@ jobs:
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
           TG_SESSION: ${{ secrets.TG_SESSION }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           MAIL_TO: ${{ secrets.MAIL_TO }}

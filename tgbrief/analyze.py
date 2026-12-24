@@ -1,13 +1,8 @@
 """채널 글 전수 요약(누락 방지) → 투자 브리프 덱, 리포트 갤러리 미장 리포트 선별·분석."""
 
-import os
 from collections import OrderedDict
 
-from .llm import ANALYSIS_MODEL, SCREEN_MODEL, ask_json, image_block
-
-# 전수 요약·원문 대조는 정확도가 중요해 소형 모델 대신 중형 모델을 기본으로 쓴다(환경변수로 변경 가능)
-DIGEST_MODEL = os.environ.get("TG_DIGEST_MODEL") or "claude-sonnet-5-5"
-AUDIT_MODEL = os.environ.get("TG_AUDIT_MODEL") or DIGEST_MODEL
+from .llm import ANALYSIS_MODEL, AUDIT_MODEL, DIGEST_MODEL, SCREEN_MODEL, ask_json, image_block
 
 
 def _obj(props, req=None):

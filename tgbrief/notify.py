@@ -12,12 +12,22 @@ from .collect import KST
 from .mailer import send
 
 CAUSES = [
-    ("TG_SESSION", "텔레그램 로그인 세션 문제(만료·기기에서 로그아웃). telegram_login.py로 다시 발급해 TG_SESSION Secret을 교체해 주세요."),
-    ("AuthKey", "텔레그램 로그인 세션 문제(만료·기기에서 로그아웃). telegram_login.py로 다시 발급해 TG_SESSION Secret을 교체해 주세요."),
+    ("TG_SESSION", "텔레그램 로그인 세션 문제(만료·기기에서 로그아웃). telegram_login.py로 다시 발급해 TG_SESSION을 교체해 주세요."),
+    ("AuthKey", "텔레그램 로그인 세션 문제(만료·기기에서 로그아웃). telegram_login.py로 다시 발급해 TG_SESSION을 교체해 주세요."),
+    ("agy CLI가 설치되지", "안티그래비티 CLI(agy)가 설치되어 있지 않습니다. 아이맥에서 tools/mac/setup_imac_brief.sh를 실행하거나 agy를 설치해 주세요."),
+    ("not signed in", "안티그래비티(agy) 구독 로그인이 풀렸습니다. 아이맥 터미널에서 'agy login'을 실행해 다시 로그인해 주세요."),
+    ("Please sign in", "안티그래비티(agy) 구독 로그인이 필요합니다. 아이맥 터미널에서 'agy login'을 실행해 로그인해 주세요."),
+    ("API key not valid", "Gemini API 키가 유효하지 않습니다. Google AI Studio에서 키를 확인해 GEMINI_API_KEY를 교체해 주세요."),
+    ("GEMINI_API_KEY", "Gemini API 키 설정 문제(누락·만료). Google AI Studio에서 키를 확인해 GEMINI_API_KEY를 등록해 주세요."),
+    ("is not recognized as a known model", "선택된 AI 모델을 현재 요금제에서 사용할 수 없습니다. 'agy models'로 사용 가능한 모델 이름을 확인해 주세요."),
+    ("RESOURCE_EXHAUSTED", "안티그래비티(또는 Gemini) 사용량 한도에 걸렸습니다. 한도가 초기화된 뒤 다시 실행하면 됩니다."),
+    ("out of credits", "안티그래비티 사용량 한도에 도달했습니다. 구독 한도가 초기화된 뒤 다시 실행하면 됩니다."),
+    ("quota", "안티그래비티(또는 Gemini) 사용량 한도에 걸렸습니다. 한도가 초기화된 뒤 다시 실행하면 됩니다."),
     ("CLAUDE_CODE_OAUTH_TOKEN", "Claude 토큰 문제. 'claude setup-token'으로 새로 발급해 CLAUDE_CODE_OAUTH_TOKEN Secret을 교체해 주세요."),
-    ("authentication", "Claude 토큰 인증 실패(만료 가능). 'claude setup-token'으로 새로 발급해 Secret을 교체해 주세요."),
-    ("rate_limit", "Claude 구독 사용량 한도에 걸렸습니다. 한도가 풀린 뒤 Actions에서 수동 실행하면 됩니다."),
-    ("usage limit", "Claude 구독 사용량 한도에 걸렸습니다. 한도가 풀린 뒤 Actions에서 수동 실행하면 됩니다."),
+    ("UNAUTHENTICATED", "AI 엔진 인증 실패(로그인 만료 또는 API 키 오류). 아이맥은 'agy login', GitHub Actions는 Secret을 확인해 주세요."),
+    ("authentication", "AI 토큰 인증 실패(만료 가능). Claude는 'claude setup-token', 안티그래비티는 'agy login'을 확인해 주세요."),
+    ("rate_limit", "AI 구독 사용량 한도에 걸렸습니다. 한도가 풀린 뒤 다시 실행하면 됩니다."),
+    ("usage limit", "AI 구독 사용량 한도에 걸렸습니다. 한도가 풀린 뒤 다시 실행하면 됩니다."),
     ("FloodWait", "텔레그램이 잠시 접속을 제한했습니다(요청 과다). 보통 다음 날 자동으로 풀립니다."),
 ]
 
