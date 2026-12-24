@@ -49,12 +49,14 @@
 | `.github/workflows/telegram-prep.yml` | 03:00에 Claude를 한 번 짧게 호출(Claude 사용 한도 시간 맞추기용) |
 | `.github/workflows/vault-test.yml` | 보관함 업로드만 시험(AI·텔레그램 사용 안 함) |
 | `tools/mac/setup_obsidian_sync.sh` | 아이맥 자동 받아오기 설치 |
+| `stockmon/`, `.github/workflows/stock-monitor.yml` | 미국 관심 종목 모니터링 메일(투자 브리프와 별개, AI 호출 없음, 옵시디언에 올리지 않음) |
 
 `fetch_*.py`와 `market-data.yml`은 예전 데이터 수집용이다. `fetch_*.py` 일부는 `macro.py`가 쓰므로 지우지 않는다. `README.md`에는 메일로 보내던 시절의 설명이 남아 있다. 내용이 다르면 코드와 이 문서를 따른다.
 
 ### 설정값 이름(값은 GitHub에만 있음)
 
 - Secrets: `TG_API_ID`, `TG_API_HASH`, `TG_SESSION`, `CLAUDE_CODE_OAUTH_TOKEN`, `VAULT_TOKEN`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `MAIL_TO`, `ECOS_API_KEY`
+- 종목 모니터링용 Secrets: `STOCK_WATCHLIST`(관심 목록, 형식은 `stockmon/main.py`의 `parse()`), `STOCK_MAIL_TO`(받는 주소). 종목 이름과 주소는 코드·커밋·로그에 적지 않는다.
 - Variables(선택): `TG_CHANNELS`, `TG_EXCLUDE`, `TG_REPORT_CHANNEL`, `TG_MAX_REPORTS`, `VAULT_REPO`
 - 모델 변경용 환경변수: `TG_ANALYSIS_MODEL`(작성), `TG_DIGEST_MODEL`(요약), `TG_AUDIT_MODEL`(검수), `TG_SCREEN_MODEL`(리포트 선별)
 

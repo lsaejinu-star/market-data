@@ -1,0 +1,84 @@
+name: stock-monitor
+
+# 화~토요일 아침(한국) 미국 관심 종목 모니터링 메일. 투자 브리프(telegram-report)와 완전히 별개로 돈다.
+#   시세(야후)·재무와 공시(SEC) 수집 → 파이썬 계산 → Gmail 발송. AI 호출 없음.
+#   예약이 늦거나 빠지는 날이 있어 세 번 걸어 두고, 그날 이미 보냈으면 건너뛴다. 미국 휴장일은 보내지 않는다.
+# 공개 저장소이므로 종목 목록과 받는 주소는 Secrets에 두고, 로그에는 건수만 남긴다.
+#   필요한 Secrets: STOCK_WATCHLIST, STOCK_MAIL_TO (보내는 Gmail은 투자 브리프의 GMAIL_USER·GMAIL_APP_PASSWORD를 같이 쓴다)
+
+on:
+  schedule:
+    - cron: "7 22 * * 1-5"    # 한국 07:07 (화~토)
+    - cron: "37 23 * * 1-5"   # 한국 08:37 (백업)
+    - cron: "7 1 * * 2-6"     # 한국 10:07 (마지막 백업, 실패하면 알림 메일)
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "시험 발송(제목에 [시험], 휴장일에도 최근 거래일 기준으로 보냄)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stock-monitor
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.repository == 'lsaejinu-star/market-data'
+    steps:
+      - name: Find the latest US session
+        id: day
+        run: |
+          d=$(TZ=America/New_York date -d "@$(( $(date +%s) - 58800 ))" +%Y-%m-%d)   # 뉴욕 16:20 이전이면 전날
+          case $(date -d "$d" +%u) in 6) d=$(date -d "$d -1 day" +%F) ;; 7) d=$(date -d "$d -2 day" +%F) ;; esac
+          echo "key=stock-sent-$d" >> "$GITHUB_OUTPUT"
+
+      - name: Already sent?
+        id: done
+        if: github.event_name == 'schedule'
+        uses: actions/cache/restore@v5
+        with:
+          path: .stock-sent
+          key: ${{ steps.day.outputs.key }}
+          lookup-only: true
+
+      - uses: actions/checkout@v6
+        if: steps.done.outputs.cache-hit != 'true'
+
+      - uses: actions/setup-python@v6
+        if: steps.done.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-stock.txt
+
+      - name: Install
+        if: steps.done.outputs.cache-hit != 'true'
+        run: pip install -q -r requirements-stock.txt
+
+      - name: Build and send
+        id: send
+        if: steps.done.outputs.cache-hit != 'true'
+        env:
+          STOCK_WATCHLIST: ${{ secrets.STOCK_WATCHLIST }}
+          STOCK_MAIL_TO: ${{ secrets.STOCK_MAIL_TO }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          STOCK_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.test && '1' || '0' }}
+          STOCK_LAST: ${{ (github.event_name == 'workflow_dispatch' || github.event.schedule == '7 1 * * 2-6') && '1' || '0' }}
+        run: python -m stockmon.main
+
+      - name: Mark as sent
+        if: steps.send.outputs.sent == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.test)
+        run: date > .stock-sent
+
+      - uses: actions/cache/save@v5
+        if: steps.send.outputs.sent == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.test)
+        with:
+          path: .stock-sent
+          key: ${{ steps.day.outputs.key }}

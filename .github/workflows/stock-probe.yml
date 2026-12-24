@@ -1,6 +1,6 @@
 name: stock-probe
 
-# 임시: GitHub 러너에서 SEC·예비 시세 경로가 열리는지 확인(비밀값·메일 사용 안 함). 확인 후 삭제한다.
+# 임시: stockmon을 GitHub 러너에서 관심 종목이 아닌 예시 종목으로 돌려 본다(메일·비밀값 사용 안 함). 확인 후 삭제한다.
 on:
   push:
     branches: [claude/loving-cray-rdhqgc]
@@ -12,36 +12,44 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
+      - run: |
+          d=$(TZ=America/New_York date -d "@$(( $(date +%s) - 58800 ))" +%Y-%m-%d)
+          case $(date -d "$d" +%u) in 6) d=$(date -d "$d -1 day" +%F) ;; 7) d=$(date -d "$d -2 day" +%F) ;; esac
+          echo "session $d"
+      - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install -q yfinance requests
-      - run: |
+          cache: pip
+          cache-dependency-path: requirements-stock.txt
+      - run: pip install -q -r requirements-stock.txt
+      - env:
+          STOCK_OUT: out
+          STOCK_WATCHLIST: |
+            [L1] sample
+            AAPL | 320193 | Apple | Core
+            ORCL | 1341439 | Oracle | Core
+            CSCO | 858877 | Cisco | Core
+            [L4] sample
+            GILD | 882095 | Gilead | Core
+            BIIB | 875045 | Biogen | Core
+        run: |
+          python -m stockmon.main
           python - <<'PY'
-          import requests, time, yfinance as yf
-          from concurrent.futures import ThreadPoolExecutor as P
-          H = {"User-Agent": "market-data-research/1.0"}
-          def get(name, url, h=H):
-              try:
-                  r = requests.get(url, headers=h, timeout=20)
-                  print(name, r.status_code, len(r.content), repr(r.text[:70]))
-              except Exception as e:
-                  print(name, type(e).__name__)
-          get("sec-sub", "https://data.sec.gov/submissions/CIK0000320193.json")
-          get("sec-facts", "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json")
-          get("stooq", "https://stooq.com/q/d/l/?s=aapl.us&i=d&d1=20261201&d2=20261224")
-          get("nasdaq", "https://api.nasdaq.com/api/quote/AAPL/historical?assetclass=stocks&fromdate=2026-12-01&limit=30&todate=2026-12-24")
-          T = "AAPL JNJ KO PEP WMT HD DIS CSCO ORCL IBM CAT GE MMM BA HON UNP UPS FDX LMT RTX NOC GD DE EMR ETN ITW PH ROK SWK CMI XOM CVX COP SLB EOG PSX VLO MPC OXY HAL JPM BAC WFC C".split()
-          t0 = time.time()
-          def f(t):
-              try:
-                  k = yf.Ticker(t); i = k.info
-                  return bool(i.get("marketCap")), bool(i.get("forwardPE")), k.quarterly_cashflow.shape[1] > 0, k.quarterly_income_stmt.shape[1] > 0
-              except Exception as e:
-                  return type(e).__name__
-          with P(4) as ex:
-              r = list(ex.map(f, T))
-          print("yahoo info", len(T), "all-ok", sum(x == (True,) * 4 for x in r), "sec", round(time.time() - t0), [x for x in r if x != (True,) * 4][:5])
+          s = open("out/report.html", encoding="utf-8").read()
+          print("html", len(s), "missing", s.count("받지 못한"), "chart", len(open("out/chart.png", "rb").read()))
           PY
+      - run: date > .stock-sent
+      - uses: actions/cache/save@v5
+        with:
+          path: .stock-sent
+          key: stock-probe-${{ github.run_id }}
+      - uses: actions/cache/restore@v5
+        id: c
+        with:
+          path: .stock-sent
+          key: stock-probe-${{ github.run_id }}
+          lookup-only: true
+      - run: echo "cache-hit=${{ steps.c.outputs.cache-hit }}"
